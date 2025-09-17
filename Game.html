@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Save the Animal</title>
+<style>
+  body {
+    margin: 0;
+    font-family: sans-serif;
+    text-align: center;
+    background: #87CEEB;
+  }
+  h1 { color: #2e8b57; }
+  #gameCanvas {
+    background: #98FB98;
+    display: block;
+    margin: 20px auto;
+    border: 3px solid #2e8b57;
+    touch-action: none;
+  }
+  #score { font-size: 20px; color: #2e8b57; margin: 10px; }
+  button {
+    background: #2e8b57;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    margin: 5px;
+    font-size: 16px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  button:hover { background: #276647; }
+</style>
+</head>
+<body>
+
+<h1>Save the Animal!</h1>
+<p>Tap the screen (or press SPACE) to jump and avoid obstacles.</p>
+
+<div>
+  <button id="startBtn">Start Game</button>
+  <button id="pauseBtn" disabled>Pause</button>
+  <button id="restartBtn" disabled>Restart</button>
+</div>
+
+<p id="score">Score: 0</p>
+<canvas id="gameCanvas" width="500" height="300"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let animal = { x: 50, y: 250, width: 30, height: 30, dy: 0, gravity: 0.7, jump: -12 };
+let obstacles = [];
+let score = 0;
+let gameOver = false;
+let gameRunning = false;
+let animationId;
+
+function resetGame() {
+  animal.y = 250;
+  animal.dy = 0;
+  obstacles = [];
+  score = 0;
+  gameOver = false;
+  gameRunning = false;
+  document.getElementById("score").innerText = "Score: 0";
+}
+
+// Jump function (keyboard or touch)
+function jump() {
+  if (animal.y >= 250) {
+    animal.dy = animal.jump;
+  }
+}
+
+document.addEventListener("keydown", (e) => { if (e.code === "Space") jump(); });
+canvas.addEventListener("touchstart", jump);
+
+// Buttons
+const startBtn = document.getElementById("startBtn");
+const pauseBtn = document.getElementById("pauseBtn");
+const restartBtn = document.getElementById("restartBtn");
+
+startBtn.onclick = () => {
+  if (!gameRunning) {
+    gameRunning = true;
+    startBtn.disabled = true;
+    pauseBtn.disabled = false;
+    restartBtn.disabled = false;
+    animationId = requestAnimationFrame(update);
+    obstacleInterval = setInterval(spawnObstacle, 1500);
+  }
+};
+
+pauseBtn.onclick = () => {
+  if (gameRunning) {
+    gameRunning = false;
+    pauseBtn.innerText = "Resume";
+    cancelAnimationFrame(animationId);
+    clearInterval(obstacleInterval);
+  } else {
+    gameRunning = true;
+    pauseBtn.innerText = "Pause";
+    animationId = requestAnimationFrame(update);
+    obstacleInterval = setInterval(spawnObstacle, 1500);
+  }
+};
+
+restartBtn.onclick = () => {
+  cancelAnimationFrame(animationId);
+  clearInterval(obstacleInterval);
+  resetGame();
+  startBtn.disabled = false;
+  pauseBtn.disabled = true;
+  pauseBtn.innerText = "Pause";
+  restartBtn.disabled = true;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+};
+
+// Obstacles
+function spawnObstacle() {
+  const height = 20 + Math.random() * 50;
+  obstacles.push({ x: canvas.width, y: 280 - height, width: 20, height: height });
+}
+
+function update() {
+  if (!gameRunning) return;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Animal physics
+  animal.dy += animal.gravity;
+  animal.y += animal.dy;
+  if (animal.y > 250) { animal.y = 250; animal.dy = 0; }
+
+  // Draw animal
+  ctx.fillStyle = "#FF4500";
+  ctx.fillRect(animal.x, animal.y, animal.width, animal.height);
+
+  // Obstacles
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    obstacles[i].x -= 5;
+    ctx.fillStyle = "#8B4513";
+    ctx.fillRect(obstacles[i].x, obstacles[i].y, obstacles[i].width, obstacles[i].height);
+
+    // Collision
+    if (animal.x < obstacles[i].x + obstacles[i].width &&
+        animal.x + animal.width > obstacles[i].x &&
+        animal.y < obstacles[i].y + obstacles[i].height &&
+        animal.y + animal.height > obstacles[i].y) {
+      gameOver = true;
+      gameRunning = false;
+      cancelAnimationFrame(animationId);
+      clearInterval(obstacleInterval);
+      alert("Game Over! Your score: " + score);
+      return;
+    }
+
+    // Score
+    if (obstacles[i].x + obstacles[i].width < animal.x && !obstacles[i].passed) {
+      score++;
+      document.getElementById("score").innerText = "Score: " + score;
+      obstacles[i].passed = true;
+    }
+
+    if (obstacles[i].x + obstacles[i].width < 0) obstacles.splice(i, 1);
+  }
+
+  animationId = requestAnimationFrame(update);
+}
+</script>
+
+</body>
+</html>
